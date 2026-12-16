@@ -22,6 +22,11 @@ class HelloworldApplicationTests {
 	}
 
 	@Test
+	void mainStartsTheApplicationWithoutStartingAWebServer() {
+		HelloworldApplication.main(new String[] {"--spring.main.web-application-type=none"});
+	}
+
+	@Test
 	void helloWorldEndpointReturnsGitFlowDemoMessage() throws Exception {
 		mockMvc.perform(get("/"))
 				.andExpect(status().isOk())
