@@ -5,17 +5,10 @@ on:
     branches:
       - main
       - develop
-      - 'release/**'
-      - 'hotfix/**'
   pull_request:
     branches:
       - main
       - develop
-    types:
-      - opened
-      - synchronize
-      - reopened
-      - closed
   workflow_dispatch:
 
 permissions:
@@ -24,7 +17,6 @@ permissions:
 jobs:
   build:
     name: Build and analyze
-    if: github.event_name != 'pull_request' || github.event.action != 'closed'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -65,61 +57,3 @@ jobs:
           mvn -B verify
           org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
           -Dsonar.projectKey=sid-sonar_SpringBootHelloWorld_2298315e-a2f8-44ce-96e9-14f3b6716347
-
-  open-back-merge-pr:
-    name: Open hotfix/release back-merge PR
-    if: >-
-      github.event_name == 'pull_request' &&
-      github.event.action == 'closed' &&
-      github.event.pull_request.merged == true &&
-      github.event.pull_request.base.ref == 'main' &&
-      (startsWith(github.event.pull_request.head.ref, 'hotfix/') ||
-       startsWith(github.event.pull_request.head.ref, 'release/'))
-    runs-on: ubuntu-latest
-    concurrency:
-      group: back-merge-main-to-develop
-      cancel-in-progress: false
-
-    steps:
-      - name: Create GitHub App token
-        id: app-token
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
-        with:
-          app-id: ${{ secrets.BACK_MERGE_APP_ID }}
-          private-key: ${{ secrets.BACK_MERGE_APP_PRIVATE_KEY }}
-          permission-contents: read
-          permission-pull-requests: write
-
-      - name: Open a PR when main is ahead of develop
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          GH_REPO: ${{ github.repository }}
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          ahead_by=$(gh api "repos/${GH_REPO}/compare/develop...main" --jq '.ahead_by')
-          if [[ "$ahead_by" == "0" ]]; then
-            echo "main has no commits ahead of develop; no back-merge PR is needed."
-            exit 0
-          fi
-
-          existing_pr=$(gh pr list \
-            --repo "$GH_REPO" \
-            --base develop \
-            --head main \
-            --state open \
-            --json number \
-            --jq '.[0].number // empty')
-
-          if [[ -n "$existing_pr" ]]; then
-            echo "Back-merge PR #${existing_pr} is already open. New main commits will update it automatically."
-            exit 0
-          fi
-
-          gh pr create \
-            --repo "$GH_REPO" \
-            --base develop \
-            --head main \
-            --title "chore: back-merge main into develop" \
-            --body "A hotfix or release was merged into main. Review and merge this PR to sync main back into develop."
