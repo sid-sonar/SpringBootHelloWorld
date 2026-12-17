@@ -6,6 +6,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -23,7 +24,8 @@ class HelloworldApplicationTests {
 
 	@Test
 	void mainStartsTheApplicationWithoutStartingAWebServer() {
-		HelloworldApplication.main(new String[] {"--spring.main.web-application-type=none"});
+		assertDoesNotThrow(() ->
+				HelloworldApplication.main(new String[] {"--spring.main.web-application-type=none"}));
 	}
 
 	@Test
