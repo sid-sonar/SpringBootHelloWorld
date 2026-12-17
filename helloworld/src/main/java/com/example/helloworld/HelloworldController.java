@@ -8,6 +8,6 @@ public class HelloworldController {
 
     @GetMapping("/")
     public String helloWorld() {
-        return "Hello SIDDIK!!!";
+        return "Hello SIDDIK!!! Welcome to the GitFlow demo.";
     }
 }
